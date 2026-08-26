@@ -1,0 +1,40 @@
+name: BUILD & PUSH IMAGE RISETUNIK (PRODUCTION)
+
+on:
+  push:
+    branches: [master]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    strategy:
+      matrix:
+        include:
+          - name: risetunik-web
+            context: ./web
+          - name: risetunik-server
+            context: ./server
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Log in to the Container registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.IMAGE_PUSH_TOKEN }}
+
+      - name: Build and push ${{ matrix.name }} image
+        uses: docker/build-push-action@v7
+        with:
+          context: ${{ matrix.context }}
+          push: true
+          tags: |
+            ghcr.io/anjarhariadi/${{ matrix.name }}:latest
+            ghcr.io/anjarhariadi/${{ matrix.name }}:${{ github.sha }}
