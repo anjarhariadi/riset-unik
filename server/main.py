@@ -62,13 +62,13 @@ async def analyze_topic(data: AnalyzeRequest, request: Request):
 
 @app.post("/analyze-yapping", response_model=AnalyzeResponse)
 @limiter.limit("20/minute")
-async def analyze_topic(data: AnalyzeRequest, request: Request):
+async def analyze_yapping(data: AnalyzeRequest, request: Request):
     topic_desc = data.topic.strip()
     is_valid, result = validate_topic_yapping(topic_desc)
     if not is_valid:
         raise HTTPException(status_code=400, detail=result)
 
-    topics = generate_topic(topic_desc)
+    topics = await asyncio.to_thread(generate_topic, topic_desc)
     print(topics)
     if topics is None or topics.topic_id is None or topics.topic_en is None:
         raise HTTPException(status_code=500, detail="Terjadi kesalahan pada server.")

@@ -1,10 +1,11 @@
 from model2vec import StaticModel
 from fastapi import HTTPException
+from config import config
 import numpy as np
 
 from models.schemas import PaperResult
 
-model = StaticModel.from_pretrained("minishlab/potion-multilingual-128M")
+model = StaticModel.from_pretrained(config.get_settings().m2v_model_id)
 
 def encode(texts):
     embeddings = model.encode(texts)

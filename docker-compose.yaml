@@ -3,7 +3,7 @@ services:
     image: ghcr.io/anjarhariadi/risetunik-web:latest
     container_name: risetunik-web
     ports:
-      - "3030:80"
+      - "5003:80"
     restart: always
     depends_on:
       - server
@@ -12,7 +12,9 @@ services:
     image: ghcr.io/anjarhariadi/risetunik-server:latest
     container_name: risetunik-server
     ports:
-      - "3031:8000"
+      - "5004:8000"
     env_file:
-      - ./server/.env
+      - .env
+    volumes:
+      - ./model_cache:/models
     restart: always
