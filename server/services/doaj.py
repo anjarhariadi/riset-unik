@@ -14,10 +14,15 @@ async def search_doaj(topic: str, max_results=20):
         results = []
         for item in data.get("results", [])[:max_results]:
             bibjson = item.get("bibjson", {})
-            title = bibjson.get("title", "No Title")
+            title = bibjson.get("title") or "No Title"
             links = bibjson.get("link", [])
             link = links[0]["url"] if links else "#"
-            results.append({"title": title, "link": link})
+            year = bibjson.get("year")
+            results.append({
+                "title": title, "link": link, "source": "DOAJ",
+                "year": int(year) if str(year).isdigit() else None,
+                "venue": bibjson.get("journal", {}).get("title"),
+            })
 
         return results
 

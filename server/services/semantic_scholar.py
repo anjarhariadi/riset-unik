@@ -7,7 +7,7 @@ async def search_s2(topic: str, max_results=20):
     api_key = config.get_settings().s2_api_key
     try:
         query = urllib.parse.quote(topic)
-        url = f"https://api.semanticscholar.org/graph/v1/paper/search?query={query}&limit={max_results}"
+        url = f"https://api.semanticscholar.org/graph/v1/paper/search?query={query}&limit={max_results}&fields=title,year,venue"
         async with httpx.AsyncClient() as client:
             client.headers.update({"User-Agent": "Mozilla/5.0", "x-api-key": api_key})
             r = await client.get(url)
@@ -16,10 +16,13 @@ async def search_s2(topic: str, max_results=20):
 
         results = []
         for item in data.get("data", [])[:max_results]:
-            title = item.get("title", "No Title")
+            title = item.get("title") or "No Title"
             paper_id = item.get("paperId", "#")
             link = f"https://www.semanticscholar.org/paper/{paper_id}"
-            results.append({"title": title, "link": link})
+            results.append({
+                "title": title, "link": link, "source": "Semantic Scholar",
+                "year": item.get("year"), "venue": item.get("venue") or None,
+            })
 
         return results
 

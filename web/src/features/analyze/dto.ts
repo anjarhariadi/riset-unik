@@ -2,6 +2,10 @@ export interface PaperResult {
   title: string
   link: string
   similarity: number
+  source: string
+  year: number | null
+  venue: string | null
+  lang: "id" | "en" | null
 }
 
 export interface AnalyzeResponse {

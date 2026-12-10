@@ -32,9 +32,10 @@ def analyze_similarity(user_topic, titles_with_links):
         scores = np.atleast_1d(np.array(sims)).tolist()
 
         results = [
-            PaperResult(title=item["title"], link=item["link"], similarity=float(sim))
-            for item, sim in zip(titles_with_links, scores)
-            if "title" in item and "link" in item
+            PaperResult(**item, similarity=float(sim))
+            for item, sim in zip(
+                (i for i in titles_with_links if "title" in i and "link" in i), scores
+            )
         ]
 
         results.sort(key=lambda item: item.similarity, reverse=True)

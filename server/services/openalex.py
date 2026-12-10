@@ -18,16 +18,22 @@ async def search_openalex(topic: str, max_results=40):
 
         results = []
         for item in data.get("results", [])[:max_results]:
-            title = item.get("title", "No Title")
-            
+            title = item.get("title") or "No Title"
+
+            # OpenAlex already returns the DOI as a full https://doi.org/ URL
             doi = item.get("doi")
             if doi:
-                link = f"https://doi.org/{doi}"
+                link = doi
             else:
                 openalex_id = item.get("id", "#")
                 link = f"https://openalex.org/{openalex_id.split('/')[-1]}"
             
-            results.append({"title": title, "link": link})
+            source = (item.get("primary_location") or {}).get("source") or {}
+            results.append({
+                "title": title, "link": link, "source": "OpenAlex",
+                "year": item.get("publication_year"),
+                "venue": source.get("display_name"),
+            })
 
         return results
 

@@ -9,28 +9,36 @@ import {
   FormControl,
   FormField,
   FormItem,
+  FormLabel,
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Loader2, Pickaxe, Search } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Loader2, Search, WandSparkles } from "lucide-react";
 import handleRequest from "@/axios/request";
 import { toast } from "sonner";
 import { AnalyzeResponse, TopicResult } from "../dto";
 import AverageSimilarityCard from "./AverageSimilarityCard";
-import PaperCard from "./PaperCard";
+import ResultList from "./ResultList";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
+type Mode = "normal" | "yapping";
+
+const MODES: { value: Mode; label: string }[] = [
+  { value: "normal", label: "Sudah punya topik" },
+  { value: "yapping", label: "Masih berupa ide (Yapping)" },
+];
+
+const EXAMPLE_TOPICS = [
+  "Kemiskinan dan stunting di Jawa Timur",
+  "Random forest untuk prediksi IPM",
+];
 
 const AnalyzeForm = () => {
-  const [mode, setMode] = React.useState<"normal" | "yapping">("normal");
+  const [mode, setMode] = React.useState<Mode>("normal");
   const [analyzeResult, setAnalyzeResult] = React.useState<AnalyzeResponse>();
   const [generatedTopic, setGeneratedTopic] = React.useState<TopicResult>();
   const [isAnalyzing, setIsAnalyzing] = React.useState(false);
@@ -42,7 +50,15 @@ const AnalyzeForm = () => {
     },
   });
 
+  const isGenerating = form.formState.isSubmitting && mode === "yapping";
   const isLoading = form.formState.isSubmitting || isAnalyzing;
+
+  const changeMode = (value: Mode) => {
+    setMode(value);
+    setGeneratedTopic(undefined);
+    setAnalyzeResult(undefined);
+    form.reset();
+  };
 
   const analyze = async (endpoint: string, body: object) => {
     setAnalyzeResult(undefined);
@@ -86,147 +102,184 @@ const AnalyzeForm = () => {
     setIsAnalyzing(false);
   };
 
-  return (
-    <div className=" w-full space-y-3">
-      <div className=" flex items-center gap-2">
-        <span className=" text-sm">Pilih mode yang kamu suka</span>
-        <Select
-          onValueChange={(value) => {
-            setMode(value as "normal" | "yapping");
-            setGeneratedTopic(undefined);
-            form.reset();
-          }}
-          defaultValue="normal"
-        >
-          <SelectTrigger className="w-[180px]">
-            <SelectValue placeholder="Mode" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="normal">😇 Masukkin Topik</SelectItem>
-            <SelectItem value="yapping">🗣️ Yapping</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-      <Form {...form}>
-        <form
-          onSubmit={form.handleSubmit(onSubmit)}
-          className="flex flex-col gap-2 w-full"
-        >
-          {mode === "normal" && (
-            <FormField
-              control={form.control}
-              name="topic"
-              render={({ field }) => (
-                <FormItem className=" w-full">
-                  <FormControl>
-                    <Input
-                      {...field}
-                      placeholder="Masukkin ide topik penelitianmu"
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          )}
-
-          {mode === "yapping" && (
-            <FormField
-              control={form.control}
-              name="topic"
-              render={({ field }) => (
-                <FormItem className=" w-full">
-                  <FormControl>
-                    <Textarea
-                      {...field}
-                      placeholder="Jelasin ide penelitianmu dengan detail"
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          )}
-
-          <Button type="submit" disabled={isLoading} className="text-white">
-
-            {mode === "normal" ? <><Search /> Cek Keunikan</> : <><Pickaxe /> Susun Topik</>}
-          </Button>
-        </form>
-      </Form>
-
-      {mode === "yapping" && generatedTopic && !form.formState.isSubmitting && (
-        <div className=" mt-4 space-y-3">
-          <p className=" text-sm text-muted-foreground">
-            Ini topik yang kami susun dari yapping-mu. Ubah kalau kurang pas.
-          </p>
-          <div className=" space-y-1">
-            <Label htmlFor="topic-id">Topik (Indonesia)</Label>
-            <Input
-              id="topic-id"
-              value={generatedTopic.topic_id}
-              onChange={(e) =>
-                setGeneratedTopic({ ...generatedTopic, topic_id: e.target.value })
-              }
-            />
-          </div>
-          <div className=" space-y-1">
-            <Label htmlFor="topic-en">Topik (Inggris)</Label>
-            <Input
-              id="topic-en"
-              value={generatedTopic.topic_en}
-              onChange={(e) =>
-                setGeneratedTopic({ ...generatedTopic, topic_en: e.target.value })
-              }
-            />
-          </div>
-          <div className=" flex items-center justify-end gap-3">
-            <span className=" text-sm text-muted-foreground">Udah yappingnya?</span>
-            <Button
-              onClick={onAnalyzeYapping}
-              disabled={
-                isLoading ||
-                !generatedTopic.topic_id.trim() ||
-                !generatedTopic.topic_en.trim()
-              }
-              className="text-white"
-            >
-              <Search /> Udah
-            </Button>
-          </div>
-        </div>
+  const checkButton = (props: React.ComponentProps<typeof Button>) => (
+    <Button size="lg" className="h-11 px-6" disabled={isLoading} {...props}>
+      {isLoading && !isGenerating ? (
+        <Loader2 className="animate-spin" />
+      ) : (
+        <Search />
       )}
+      Cek Keunikan
+    </Button>
+  );
 
-      {isLoading && (
-        <div className=" mt-4 flex flex-col gap-2 items-center">
-          <p>
-            {mode === "yapping" && !isAnalyzing
-              ? "Menyusun topik..."
-              : "Menjalankan analisa..."}
-          </p>
-          <Loader2 className=" animate-spin" />
+  return (
+    <div className="w-full flex flex-col gap-8">
+      <Card className="w-full">
+        <CardContent className="flex flex-col gap-5">
+          <Tabs value={mode} onValueChange={(v) => changeMode(v as Mode)}>
+            <TabsList
+              aria-label="Mode"
+              className="w-full group-data-[orientation=horizontal]/tabs:h-12 p-1"
+            >
+              {MODES.map((m) => (
+                <TabsTrigger
+                  key={m.value}
+                  value={m.value}
+                  className="whitespace-normal sm:text-base data-[state=active]:bg-card data-[state=active]:font-semibold"
+                >
+                  {m.label}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
+
+          <Form {...form}>
+            <form
+              onSubmit={form.handleSubmit(onSubmit)}
+              className="flex flex-col gap-3 w-full"
+            >
+              <FormField
+                control={form.control}
+                name="topic"
+                render={({ field }) => (
+                  <FormItem className="w-full">
+                    <FormLabel>
+                      {mode === "normal"
+                        ? "Topik penelitian"
+                        : "Ceritain idemu sebebasnya"}
+                    </FormLabel>
+                    {mode === "normal" ? (
+                      <div className="flex flex-wrap gap-3">
+                        <FormControl>
+                          <Input
+                            {...field}
+                            placeholder="Masukkin ide topik penelitianmu"
+                            className="h-11 flex-1 basis-80 min-w-0"
+                          />
+                        </FormControl>
+                        {checkButton({ type: "submit" })}
+                      </div>
+                    ) : (
+                      <FormControl>
+                        <Textarea
+                          {...field}
+                          rows={3}
+                          placeholder="Jelasin ide penelitianmu dengan detail"
+                        />
+                      </FormControl>
+                    )}
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              {mode === "normal" ? (
+                <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                  <span>Contoh:</span>
+                  {EXAMPLE_TOPICS.map((example) => (
+                    <Button
+                      key={example}
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="font-normal text-foreground"
+                      onClick={() =>
+                        form.setValue("topic", example, { shouldValidate: true })
+                      }
+                    >
+                      {example}
+                    </Button>
+                  ))}
+                </div>
+              ) : (
+                <Button
+                  type="submit"
+                  variant="outline"
+                  disabled={isLoading}
+                  className="self-start"
+                >
+                  {isGenerating ? (
+                    <Loader2 className="animate-spin" />
+                  ) : (
+                    <WandSparkles />
+                  )}
+                  Buat Topik
+                </Button>
+              )}
+            </form>
+          </Form>
+
+          {mode === "yapping" && generatedTopic && !isGenerating && (
+            <div className="flex flex-col gap-3 border-t pt-5">
+              <p className="text-sm text-muted-foreground">
+                Ini topik yang kami susun dari yapping-mu. Ubah kalau kurang
+                pas.
+              </p>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="topic-id">Topik Indonesia</Label>
+                  <Textarea
+                    id="topic-id"
+                    rows={3}
+                    value={generatedTopic.topic_id}
+                    onChange={(e) =>
+                      setGeneratedTopic({
+                        ...generatedTopic,
+                        topic_id: e.target.value,
+                      })
+                    }
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="topic-en">Topik Inggris</Label>
+                  <Textarea
+                    id="topic-en"
+                    rows={3}
+                    value={generatedTopic.topic_en}
+                    onChange={(e) =>
+                      setGeneratedTopic({
+                        ...generatedTopic,
+                        topic_en: e.target.value,
+                      })
+                    }
+                  />
+                </div>
+              </div>
+              <div className="flex items-center justify-end gap-4">
+                <span className="text-sm text-muted-foreground">
+                  Udah yappingnya?
+                </span>
+                {checkButton({
+                  onClick: onAnalyzeYapping,
+                  disabled:
+                    isLoading ||
+                    !generatedTopic.topic_id.trim() ||
+                    !generatedTopic.topic_en.trim(),
+                })}
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {isLoading && !isGenerating && (
+        <div className="flex flex-col gap-2 items-center text-muted-foreground">
+          <Loader2 className="animate-spin" />
+          <p>Menjalankan analisa...</p>
         </div>
       )}
 
       {analyzeResult && !isLoading && (
-        <div className="mt-4">
+        <>
           <AverageSimilarityCard
             avgSimilarity={analyzeResult.average_similarity}
           />
-
-          <h3 className=" mt-4 py-3">
-            Ditemukan{" "}
-            <span className=" font-bold text-primary border-primary p-1 rounded-full bg-primary-foreground">
-              {analyzeResult.results.length}
-            </span>{" "}
-            judul yang mirip punyamu:
-          </h3>
-          <div className=" space-y-2">
-            {analyzeResult.results.map((paper, index) => (
-              <PaperCard key={index} paper={paper} />
-            ))}
-          </div>
-        </div>
+          <ResultList
+            results={analyzeResult.results}
+            showLangTabs={mode === "yapping"}
+          />
+        </>
       )}
     </div>
   );

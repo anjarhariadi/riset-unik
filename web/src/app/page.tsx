@@ -1,5 +1,4 @@
 import { ModeToggle } from "@/components/mode-toggle";
-import { CardTitle } from "@/components/ui/card";
 import AnalyzeForm from "@/features/analyze/components/AnalyzeForm";
 import { AppIcon } from "@/lib/asset";
 import { GitBranch } from "lucide-react";
@@ -7,38 +6,37 @@ import Image from "next/image";
 
 export default function Home() {
   return (
-    <div className=" w-full">
-      <div className="flex gap-2 items-center bg-primary-foreground justify-center py-4">
-        <Image src={AppIcon} width={150} height={80} alt="logo" />
-        <ModeToggle />
-      </div>
+    <div className="w-full min-h-screen flex flex-col">
+      <header className="border-b bg-card">
+        <div className="max-w-[960px] mx-auto h-16 px-6 flex items-center justify-between">
+          <Image src={AppIcon} width={150} height={80} alt="RisetUnik" />
+          <ModeToggle />
+        </div>
+      </header>
 
-      <div className="w-full max-w-3xl mx-auto flex flex-col gap-4 items-center p-5">
-        <div className=" text-center space-y-2 mt-4">
-          <CardTitle className=" text-lg">
+      <main className="w-full max-w-[960px] mx-auto flex-1 flex flex-col gap-8 px-6 pt-12 pb-16">
+        <div className="text-center flex flex-col gap-2">
+          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">
             Biar ide penelitianmu nggak pasaran.
-          </CardTitle>
-
-          <p className=" text-muted-foreground text-sm">
-            Coba jelasin ide penelitianmu, dan kami bantu cek kemiripannya
-            dengan judul-judul jurnal dari berbagai sumber terpercaya. Praktis,
-            cepat, dan bikin kamu lebih pede buat majuin proposal!
+          </h1>
+          <p className="text-muted-foreground">
+            Cek seberapa mirip idemu dengan judul jurnal dari sumber
+            terpercaya.
           </p>
         </div>
 
         <AnalyzeForm />
+      </main>
 
-        {/* Copyright section */}
-        <p className=" text-muted-foreground text-sm flex gap-2">
-          Created with ❤ by Anjar |{" "}
-          <a
-            href="https://github.com/anjarmath/riset-unik"
-            className=" flex items-center gap-2 "
-          >
-            <GitBranch size="16" /> Go to repository
-          </a>
-        </p>
-      </div>
+      <footer className="border-t px-6 py-5 text-center text-sm text-muted-foreground flex gap-2 justify-center">
+        Created with ❤ by Anjar |
+        <a
+          href="https://github.com/anjarmath/riset-unik"
+          className=" flex items-center gap-2 "
+        >
+          <GitBranch size="16" /> Go to repository
+        </a>
+      </footer>
     </div>
   );
 }

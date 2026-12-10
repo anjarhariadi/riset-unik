@@ -11,7 +11,7 @@ from services.topic_generator import generate_topic
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 
-from utils.similarity import get_avg_similarity_score
+from utils.similarity import dedupe, get_avg_similarity_score
 from utils.validator import validate_topic, validate_topic_yapping
 
 
@@ -52,10 +52,7 @@ async def analyze_topic(data: AnalyzeRequest, request: Request):
 
     results = doaj_results + openalex_results + s2_results
 
-    # Flatten all paper title
-    titles = [{"title": item["title"], "link": item["link"]} for item in results if item]
-
-    result = analyze_similarity(data.topic, titles)
+    result = dedupe(analyze_similarity(data.topic, [item for item in results if item]))
     average_similarity = get_avg_similarity_score(result)
 
     return AnalyzeResponse(average_similarity=average_similarity, results=result)
@@ -87,21 +84,18 @@ async def analyze_yapping(topics: TopicResult, request: Request):
         fetch_results(topics.topic_en)
     )
 
-    def extract_titles(results: list):
-        return [
-            {"title": item.get("title", "No Title"), "link": item.get("link", "#")}
-            for item in results
-        ]
+    def extract_titles(results: list, lang: str):
+        return [{"title": "No Title", "link": "#", **item, "lang": lang} for item in results]
 
-    titles_id = extract_titles(results_id)
-    titles_en = extract_titles(results_en)
+    titles_id = extract_titles(results_id, "id")
+    titles_en = extract_titles(results_en, "en")
 
     result_id, result_en = await asyncio.gather(
         asyncio.to_thread(analyze_similarity, topics.topic_id, titles_id),
         asyncio.to_thread(analyze_similarity, topics.topic_en, titles_en)
     )
 
-    titles = result_id + result_en
+    titles = dedupe(sorted(result_id + result_en, key=lambda p: p.similarity, reverse=True))
     average_similarity = get_avg_similarity_score(titles)
 
     return AnalyzeResponse(average_similarity=average_similarity, results=titles)
