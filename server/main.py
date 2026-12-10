@@ -2,7 +2,7 @@ import asyncio
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 
-from models.schemas import AnalyzeResponse, AnalyzeRequest
+from models.schemas import AnalyzeResponse, AnalyzeRequest, TopicResult
 from services.doaj import search_doaj
 from services.openalex import search_openalex
 from services.semantic_scholar import search_s2
@@ -60,19 +60,22 @@ async def analyze_topic(data: AnalyzeRequest, request: Request):
 
     return AnalyzeResponse(average_similarity=average_similarity, results=result)
 
-@app.post("/analyze-yapping", response_model=AnalyzeResponse)
+@app.post("/generate-topic", response_model=TopicResult)
 @limiter.limit("20/minute")
-async def analyze_yapping(data: AnalyzeRequest, request: Request):
+async def generate_yapping_topic(data: AnalyzeRequest, request: Request):
     topic_desc = data.topic.strip()
     is_valid, result = validate_topic_yapping(topic_desc)
     if not is_valid:
         raise HTTPException(status_code=400, detail=result)
 
     topics = await generate_topic(topic_desc)
-    print(topics)
-    if topics is None or topics.topic_id is None or topics.topic_en is None:
+    if topics is None:
         raise HTTPException(status_code=500, detail="Terjadi kesalahan pada server.")
+    return topics
 
+@app.post("/analyze-yapping", response_model=AnalyzeResponse)
+@limiter.limit("20/minute")
+async def analyze_yapping(topics: TopicResult, request: Request):
     async def fetch_results(topic):
         doaj_results, openalex_results, s2_results = await asyncio.gather(
             search_doaj(topic), search_openalex(topic), search_s2(topic)

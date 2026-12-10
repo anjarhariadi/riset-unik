@@ -12,11 +12,12 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Loader2, Search } from "lucide-react";
+import { Loader2, Pickaxe, Search } from "lucide-react";
 import handleRequest from "@/axios/request";
 import { toast } from "sonner";
-import { AnalyzeResponse } from "../dto";
+import { AnalyzeResponse, TopicResult } from "../dto";
 import AverageSimilarityCard from "./AverageSimilarityCard";
 import PaperCard from "./PaperCard";
 import { Textarea } from "@/components/ui/textarea";
@@ -31,6 +32,8 @@ import {
 const AnalyzeForm = () => {
   const [mode, setMode] = React.useState<"normal" | "yapping">("normal");
   const [analyzeResult, setAnalyzeResult] = React.useState<AnalyzeResponse>();
+  const [generatedTopic, setGeneratedTopic] = React.useState<TopicResult>();
+  const [isAnalyzing, setIsAnalyzing] = React.useState(false);
 
   const form = useForm<TopicSchemaType>({
     resolver: zodResolver(topicSchema),
@@ -39,14 +42,14 @@ const AnalyzeForm = () => {
     },
   });
 
-  const onSubmit = async (data: TopicSchemaType) => {
-    setAnalyzeResult(undefined);
+  const isLoading = form.formState.isSubmitting || isAnalyzing;
 
-    const endpoint = mode === "normal" ? "/analyze-topic" : "/analyze-yapping";
+  const analyze = async (endpoint: string, body: object) => {
+    setAnalyzeResult(undefined);
     const { error, data: response } = await handleRequest<AnalyzeResponse>(
       "POST",
       endpoint,
-      data
+      body
     );
 
     if (error) {
@@ -57,6 +60,32 @@ const AnalyzeForm = () => {
     setAnalyzeResult(response!);
   };
 
+  const onSubmit = async (data: TopicSchemaType) => {
+    if (mode === "normal") return analyze("/analyze-topic", data);
+
+    // yapping: generate the topic first, the user reviews it before analyzing
+    setAnalyzeResult(undefined);
+    setGeneratedTopic(undefined);
+    const { error, data: topic } = await handleRequest<TopicResult>(
+      "POST",
+      "/generate-topic",
+      data
+    );
+
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+
+    setGeneratedTopic(topic!);
+  };
+
+  const onAnalyzeYapping = async () => {
+    setIsAnalyzing(true);
+    await analyze("/analyze-yapping", generatedTopic!);
+    setIsAnalyzing(false);
+  };
+
   return (
     <div className=" w-full space-y-3">
       <div className=" flex items-center gap-2">
@@ -64,6 +93,7 @@ const AnalyzeForm = () => {
         <Select
           onValueChange={(value) => {
             setMode(value as "normal" | "yapping");
+            setGeneratedTopic(undefined);
             form.reset();
           }}
           defaultValue="normal"
@@ -118,25 +148,67 @@ const AnalyzeForm = () => {
             />
           )}
 
-          <Button
-            type="submit"
-            disabled={form.formState.isSubmitting}
-            className="text-white"
-          >
-            <Search />
-            Cek Keunikan
+          <Button type="submit" disabled={isLoading} className="text-white">
+
+            {mode === "normal" ? <><Search /> Cek Keunikan</> : <><Pickaxe /> Susun Topik</>}
           </Button>
         </form>
       </Form>
 
-      {form.formState.isSubmitting && (
+      {mode === "yapping" && generatedTopic && !form.formState.isSubmitting && (
+        <div className=" mt-4 space-y-3">
+          <p className=" text-sm text-muted-foreground">
+            Ini topik yang kami susun dari yapping-mu. Ubah kalau kurang pas.
+          </p>
+          <div className=" space-y-1">
+            <Label htmlFor="topic-id">Topik (Indonesia)</Label>
+            <Input
+              id="topic-id"
+              value={generatedTopic.topic_id}
+              onChange={(e) =>
+                setGeneratedTopic({ ...generatedTopic, topic_id: e.target.value })
+              }
+            />
+          </div>
+          <div className=" space-y-1">
+            <Label htmlFor="topic-en">Topik (Inggris)</Label>
+            <Input
+              id="topic-en"
+              value={generatedTopic.topic_en}
+              onChange={(e) =>
+                setGeneratedTopic({ ...generatedTopic, topic_en: e.target.value })
+              }
+            />
+          </div>
+          <div className=" flex items-center justify-end gap-3">
+            <span className=" text-sm text-muted-foreground">Udah yappingnya?</span>
+            <Button
+              onClick={onAnalyzeYapping}
+              disabled={
+                isLoading ||
+                !generatedTopic.topic_id.trim() ||
+                !generatedTopic.topic_en.trim()
+              }
+              className="text-white"
+            >
+              <Search /> Udah
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {isLoading && (
         <div className=" mt-4 flex flex-col gap-2 items-center">
-          <p>Menjalankan analisa...</p>
+          <p>
+            {mode === "yapping" && !isAnalyzing
+              ? "Menyusun topik..."
+              : "Menjalankan analisa..."}
+          </p>
           <Loader2 className=" animate-spin" />
         </div>
       )}
 
-      {analyzeResult && !form.formState.isSubmitting && (
+      {analyzeResult && !isLoading && (
         <div className="mt-4">
           <AverageSimilarityCard
             avgSimilarity={analyzeResult.average_similarity}
