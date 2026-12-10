@@ -68,7 +68,7 @@ async def analyze_yapping(data: AnalyzeRequest, request: Request):
     if not is_valid:
         raise HTTPException(status_code=400, detail=result)
 
-    topics = await asyncio.to_thread(generate_topic, topic_desc)
+    topics = await generate_topic(topic_desc)
     print(topics)
     if topics is None or topics.topic_id is None or topics.topic_en is None:
         raise HTTPException(status_code=500, detail="Terjadi kesalahan pada server.")

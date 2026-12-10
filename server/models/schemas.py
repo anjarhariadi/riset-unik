@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import List
 
 class AnalyzeRequest(BaseModel):
@@ -14,5 +14,5 @@ class AnalyzeResponse(BaseModel):
     results: List[PaperResult]
 
 class TopicResult(BaseModel):
-    topic_id: str
-    topic_en: str
+    topic_id: str = Field(min_length=1)
+    topic_en: str = Field(min_length=1)
