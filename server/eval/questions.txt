@@ -1,0 +1,25 @@
+deep learning for rice leaf disease detection from images
+sentiment analysis of Indonesian tweets using IndoBERT
+optimasi penjadwalan mata kuliah menggunakan algoritma genetika
+federated learning for privacy preserving medical image classification
+deteksi serangan jaringan menggunakan random forest pada data intrusi
+Bayesian hierarchical model for small area poverty estimation
+regresi logistik ordinal untuk faktor kepuasan pelanggan
+bootstrap confidence intervals for median in skewed small samples
+analisis survival pasien kanker payudara dengan model Cox
+spatial autocorrelation of dengue cases using Moran index
+faktor risiko stunting pada balita di daerah pedesaan Indonesia
+effect of telemedicine on diabetes self management outcomes
+hubungan aktivitas fisik dengan kesehatan mental remaja
+machine learning prediction of hospital readmission for heart failure
+pengaruh model pembelajaran berbasis proyek terhadap berpikir kritis siswa
+effectiveness of flipped classroom in undergraduate mathematics courses
+literasi digital guru sekolah dasar dalam pembelajaran daring
+gamification impact on student engagement in online learning
+analisis kesulitan siswa dalam menyelesaikan soal cerita matematika
+vector autoregression analysis of inflation and interest rate in Indonesia
+pengaruh upah minimum terhadap pengangguran dengan data panel provinsi
+cointegration between oil prices and stock market returns in emerging markets
+difference in differences evaluation of cash transfer program on school enrollment
+peramalan harga beras menggunakan model ARIMA dan GARCH
+instrumental variable estimation of returns to education in developing countries

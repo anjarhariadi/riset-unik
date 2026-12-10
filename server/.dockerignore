@@ -10,3 +10,4 @@ venv
 README.md
 .gitignore
 model
+eval

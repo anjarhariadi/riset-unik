@@ -10,7 +10,7 @@
 
 ## ✨ Fitur Utama
 
-- 🎯 **Analisis Keunikan Topik** dengan Sentence Transformers
+- 🎯 **Analisis Keunikan Topik** dengan embedding Model2Vec ([kenapa model ini?](server/eval/README.md))
 - 🔎 **Pencarian Judul Paper** otomatis dari DOAJ & Semantic Scholar (max 20 hasil per sumber)
 - 📊 **Skor Similarity** dengan visualisasi menarik
 - 🟢 **Evaluasi Level Keunikan** (dari terlalu unik hingga terlalu mirip)
@@ -30,7 +30,7 @@
 | ------------------ | ----------------------------------------------------------------- |
 | Frontend           | [Next.js](https://nextjs.org/) + [ShadCN](https://ui.shadcn.com/) |
 | Backend            | [FastAPI](https://fastapi.tiangolo.com/)                          |
-| ML Model           | Word2Vec                                                          |
+| ML Model           | [Model2Vec](https://github.com/MinishLab/model2vec) `potion-base-8M` ([hasil evaluasi](server/eval/README.md)) |
 | Papers API Sources | DOAJ, Semantic Scholar, OpenAlex                                  |
 
 ---

@@ -7,7 +7,7 @@ class Settings(BaseSettings):
     google_api_key: str
     s2_api_key: str
     openalex_api_key: str
-    m2v_model_id: str = "minishlab/potion-multilingual-128M"
+    m2v_model_id: str = "minishlab/potion-base-8M"
 
     model_config = SettingsConfigDict(env_file=".env")
 
