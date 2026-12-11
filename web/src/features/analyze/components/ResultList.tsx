@@ -12,16 +12,13 @@ import { cn } from "@/lib/utils";
 import { ChevronDown } from "lucide-react";
 import React from "react";
 import { Band, BANDS, getBand } from "../bands";
-import { PaperResult } from "../dto";
-import PaperCard from "./PaperCard";
+import { LANG_LABEL, PaperResult } from "../dto";
+import PaperRow from "./PaperRow";
 
 const PREVIEW_COUNT = 4;
 const RECENT_YEARS = 5;
-const LANG_TABS = [
-  { value: "all", label: "Semua" },
-  { value: "id", label: "Indonesia" },
-  { value: "en", label: "Inggris" },
-] as const;
+const LANG_FILTERS = { all: "Semua", ...LANG_LABEL };
+type LangFilter = keyof typeof LANG_FILTERS;
 
 const GroupHeading = ({ band, count }: { band: Band; count: number }) => (
   <span className="flex items-center gap-2 text-sm">
@@ -43,7 +40,7 @@ const ResultList = ({
   results: PaperResult[];
   showLangTabs: boolean;
 }) => {
-  const [lang, setLang] = React.useState<"all" | "id" | "en">("all");
+  const [lang, setLang] = React.useState<LangFilter>("all");
   const [recentOnly, setRecentOnly] = React.useState(false);
   const [expanded, setExpanded] = React.useState<string[]>([]);
 
@@ -70,11 +67,11 @@ const ResultList = ({
         <h2 className="text-xl font-bold">{visible.length} judul mirip</h2>
 
         {showLangTabs && (
-          <Tabs value={lang} onValueChange={(v) => setLang(v as typeof lang)}>
+          <Tabs value={lang} onValueChange={(v) => setLang(v as LangFilter)}>
             <TabsList aria-label="Bahasa">
-              {LANG_TABS.map((tab) => (
-                <TabsTrigger key={tab.value} value={tab.value} className="px-3">
-                  {tab.label}
+              {Object.entries(LANG_FILTERS).map(([value, label]) => (
+                <TabsTrigger key={value} value={value} className="px-3">
+                  {label}
                 </TabsTrigger>
               ))}
             </TabsList>
@@ -124,7 +121,7 @@ const ResultList = ({
             <GroupHeading band={band} count={papers.length} />
             <div className="overflow-hidden rounded-xl border bg-card divide-y">
               {shown.map((paper) => (
-                <PaperCard key={paper.link + paper.title} paper={paper} />
+                <PaperRow key={paper.link + paper.title} paper={paper} />
               ))}
               {hidden > 0 && (
                 <button

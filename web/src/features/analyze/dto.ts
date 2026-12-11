@@ -1,3 +1,7 @@
+export const LANG_LABEL = { id: "Indonesia", en: "Inggris" } as const
+
+export type Lang = keyof typeof LANG_LABEL
+
 export interface PaperResult {
   title: string
   link: string
@@ -5,7 +9,7 @@ export interface PaperResult {
   source: string
   year: number | null
   venue: string | null
-  lang: "id" | "en" | null
+  lang: Lang | null
 }
 
 export interface AnalyzeResponse {

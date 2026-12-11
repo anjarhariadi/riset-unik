@@ -39,7 +39,7 @@ export default function RootLayout({
       className={`${sans.variable} ${heading.variable} ${mono.variable}`}
       suppressHydrationWarning
     >
-      <body className="antialiased bg-background">
+      <body className="antialiased">
         <ThemeProvider
           attribute="class"
           defaultTheme="system"

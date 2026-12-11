@@ -3,7 +3,8 @@
 import React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { topicSchema, TopicSchemaType } from "../schema";
+import { toast } from "sonner";
+import { Loader2, WandSparkles } from "lucide-react";
 import {
   Form,
   FormControl,
@@ -13,17 +14,18 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Loader2, Search, WandSparkles } from "lucide-react";
-import handleRequest from "@/axios/request";
-import { toast } from "sonner";
-import { AnalyzeResponse, TopicResult } from "../dto";
-import AverageSimilarityCard from "./AverageSimilarityCard";
-import ResultList from "./ResultList";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { RequestReturn } from "@/axios/request";
+import { topicSchema, TopicSchemaType, yappingSchema } from "../schema";
+import { AnalyzeResponse, TopicResult } from "../dto";
+import { analyzeTopic, analyzeYapping, generateTopic } from "../api";
+import AverageSimilarityCard from "./AverageSimilarityCard";
+import CheckButton from "./CheckButton";
+import GeneratedTopicEditor from "./GeneratedTopicEditor";
+import ResultList from "./ResultList";
 
 type Mode = "normal" | "yapping";
 
@@ -39,19 +41,14 @@ const EXAMPLE_TOPICS = [
 
 const AnalyzeForm = () => {
   const [mode, setMode] = React.useState<Mode>("normal");
+  const [pending, setPending] = React.useState<"generate" | "analyze" | null>(null);
   const [analyzeResult, setAnalyzeResult] = React.useState<AnalyzeResponse>();
   const [generatedTopic, setGeneratedTopic] = React.useState<TopicResult>();
-  const [isAnalyzing, setIsAnalyzing] = React.useState(false);
 
   const form = useForm<TopicSchemaType>({
-    resolver: zodResolver(topicSchema),
-    defaultValues: {
-      topic: "",
-    },
+    resolver: zodResolver(mode === "normal" ? topicSchema : yappingSchema),
+    defaultValues: { topic: "" },
   });
-
-  const isGenerating = form.formState.isSubmitting && mode === "yapping";
-  const isLoading = form.formState.isSubmitting || isAnalyzing;
 
   const changeMode = (value: Mode) => {
     setMode(value);
@@ -60,64 +57,40 @@ const AnalyzeForm = () => {
     form.reset();
   };
 
-  const analyze = async (endpoint: string, body: object) => {
+  const analyze = async (request: Promise<RequestReturn<AnalyzeResponse>>) => {
+    setPending("analyze");
     setAnalyzeResult(undefined);
-    const { error, data: response } = await handleRequest<AnalyzeResponse>(
-      "POST",
-      endpoint,
-      body
-    );
-
+    const { data, error } = await request;
+    setPending(null);
     if (error) {
       toast.error(error.message);
       return;
     }
-
-    setAnalyzeResult(response!);
+    setAnalyzeResult(data);
   };
 
-  const onSubmit = async (data: TopicSchemaType) => {
-    if (mode === "normal") return analyze("/analyze-topic", data);
+  const onSubmit = async ({ topic }: TopicSchemaType) => {
+    if (mode === "normal") return analyze(analyzeTopic(topic));
 
     // yapping: generate the topic first, the user reviews it before analyzing
+    setPending("generate");
     setAnalyzeResult(undefined);
     setGeneratedTopic(undefined);
-    const { error, data: topic } = await handleRequest<TopicResult>(
-      "POST",
-      "/generate-topic",
-      data
-    );
-
+    const { data, error } = await generateTopic(topic);
+    setPending(null);
     if (error) {
       toast.error(error.message);
       return;
     }
-
-    setGeneratedTopic(topic!);
+    setGeneratedTopic(data);
   };
-
-  const onAnalyzeYapping = async () => {
-    setIsAnalyzing(true);
-    await analyze("/analyze-yapping", generatedTopic!);
-    setIsAnalyzing(false);
-  };
-
-  const checkButton = (props: React.ComponentProps<typeof Button>) => (
-    <Button size="lg" className="h-11 px-6" disabled={isLoading} {...props}>
-      {isLoading && !isGenerating ? (
-        <Loader2 className="animate-spin" />
-      ) : (
-        <Search />
-      )}
-      Cek Keunikan
-    </Button>
-  );
 
   return (
     <div className="w-full flex flex-col gap-8">
       <Card className="w-full shadow-xl shadow-green-900/5 dark:shadow-black/40">
         <CardContent className="flex flex-col gap-5">
           <Tabs value={mode} onValueChange={(v) => changeMode(v as Mode)}>
+            {/* same selector as TabsList's default h-9, otherwise twMerge keeps both and h-12 loses */}
             <TabsList
               aria-label="Mode"
               className="w-full group-data-[orientation=horizontal]/tabs:h-12 p-1"
@@ -126,6 +99,7 @@ const AnalyzeForm = () => {
                 <TabsTrigger
                   key={m.value}
                   value={m.value}
+                  disabled={pending !== null}
                   className="whitespace-normal sm:text-base data-[state=active]:bg-card data-[state=active]:font-semibold"
                 >
                   {m.label}
@@ -158,7 +132,11 @@ const AnalyzeForm = () => {
                             className="h-11 flex-1 basis-80 min-w-0"
                           />
                         </FormControl>
-                        {checkButton({ type: "submit" })}
+                        <CheckButton
+                          type="submit"
+                          loading={pending === "analyze"}
+                          disabled={pending !== null}
+                        />
                       </div>
                     ) : (
                       <FormControl>
@@ -196,10 +174,10 @@ const AnalyzeForm = () => {
                 <Button
                   type="submit"
                   variant="outline"
-                  disabled={isLoading}
+                  disabled={pending !== null}
                   className="self-start"
                 >
-                  {isGenerating ? (
+                  {pending === "generate" ? (
                     <Loader2 className="animate-spin" />
                   ) : (
                     <WandSparkles />
@@ -210,67 +188,26 @@ const AnalyzeForm = () => {
             </form>
           </Form>
 
-          {mode === "yapping" && generatedTopic && !isGenerating && (
-            <div className="flex flex-col gap-3 border-t pt-5">
-              <p className="text-sm text-muted-foreground">
-                Ini topik yang kami susun dari yapping-mu. Ubah kalau kurang
-                pas.
-              </p>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="topic-id">Topik Indonesia</Label>
-                  <Textarea
-                    id="topic-id"
-                    rows={3}
-                    value={generatedTopic.topic_id}
-                    onChange={(e) =>
-                      setGeneratedTopic({
-                        ...generatedTopic,
-                        topic_id: e.target.value,
-                      })
-                    }
-                  />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="topic-en">Topik Inggris</Label>
-                  <Textarea
-                    id="topic-en"
-                    rows={3}
-                    value={generatedTopic.topic_en}
-                    onChange={(e) =>
-                      setGeneratedTopic({
-                        ...generatedTopic,
-                        topic_en: e.target.value,
-                      })
-                    }
-                  />
-                </div>
-              </div>
-              <div className="flex items-center justify-end gap-4">
-                <span className="text-sm text-muted-foreground">
-                  Udah yappingnya?
-                </span>
-                {checkButton({
-                  onClick: onAnalyzeYapping,
-                  disabled:
-                    isLoading ||
-                    !generatedTopic.topic_id.trim() ||
-                    !generatedTopic.topic_en.trim(),
-                })}
-              </div>
-            </div>
+          {mode === "yapping" && generatedTopic && (
+            <GeneratedTopicEditor
+              topic={generatedTopic}
+              onChange={setGeneratedTopic}
+              onAnalyze={() => analyze(analyzeYapping(generatedTopic))}
+              disabled={pending !== null}
+              analyzing={pending === "analyze"}
+            />
           )}
         </CardContent>
       </Card>
 
-      {isLoading && !isGenerating && (
+      {pending === "analyze" && (
         <div className="flex flex-col gap-2 items-center text-muted-foreground">
           <Loader2 className="animate-spin" />
           <p>Menjalankan analisa...</p>
         </div>
       )}
 
-      {analyzeResult && !isLoading && (
+      {analyzeResult && (
         <>
           <AverageSimilarityCard
             avgSimilarity={analyzeResult.average_similarity}

@@ -2,12 +2,10 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import React from "react";
 import { formatPercent, getBand } from "../bands";
-import { PaperResult } from "../dto";
-
-const LANG_LABEL = { id: "Indonesia", en: "Inggris" };
+import { LANG_LABEL, PaperResult } from "../dto";
 
 // one row of a results list; the parent card draws the dividers
-const PaperCard = ({ paper }: { paper: PaperResult }) => {
+const PaperRow = ({ paper }: { paper: PaperResult }) => {
   const meta = [
     paper.lang && LANG_LABEL[paper.lang],
     paper.year,
@@ -46,4 +44,4 @@ const PaperCard = ({ paper }: { paper: PaperResult }) => {
   );
 };
 
-export default PaperCard;
+export default PaperRow;

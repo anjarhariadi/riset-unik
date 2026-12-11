@@ -1,6 +1,6 @@
 import { ModeToggle } from "@/components/mode-toggle";
 import AnalyzeForm from "@/features/analyze/components/AnalyzeForm";
-import { AppIcon } from "@/lib/asset";
+import AppIcon from "@public/icon.svg";
 import { GitBranch } from "lucide-react";
 import Image from "next/image";
 

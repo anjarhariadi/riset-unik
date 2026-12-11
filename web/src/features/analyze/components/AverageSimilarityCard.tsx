@@ -7,40 +7,20 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { cn } from "@/lib/utils";
 import { CircleHelp } from "lucide-react";
+import { useCountUp } from "@/hooks/use-count-up";
+import { cn, prefersReducedMotion } from "@/lib/utils";
 import React from "react";
 import { BANDS, formatPercent, getBand } from "../bands";
 
 const HOW_IT_WORKS =
   "Rata-rata kemiripan makna (cosine similarity embedding) antara topikmu dan judul-judul paper yang ditemukan.";
 
-// width of each band on the 0–100% scale bar
-const BAND_WIDTHS = [40, 20, 15, 25];
-const COUNT_UP_MS = 1200;
-
-// counts from 0 to `target` with an ease-out; jumps straight there for reduced motion
-function useCountUp(target: number) {
-  const [value, setValue] = React.useState(0);
-
-  React.useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setValue(target);
-      return;
-    }
-    let frame = 0;
-    const start = performance.now();
-    const tick = (now: number) => {
-      const t = Math.min((now - start) / COUNT_UP_MS, 1);
-      setValue(target * (1 - (1 - t) ** 3));
-      if (t < 1) frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [target]);
-
-  return value;
-}
+// each band's share of the 0–100% scale bar
+const SCALE = BANDS.map((band, i) => ({
+  band,
+  width: Math.min(band.max, 1) - (i ? BANDS[i - 1].max : 0),
+}));
 
 const AverageSimilarityCard = ({
   avgSimilarity,
@@ -54,9 +34,8 @@ const AverageSimilarityCard = ({
 
   // the card mounts when a result arrives: bring it into view
   React.useEffect(() => {
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     cardRef.current?.scrollIntoView({
-      behavior: reduce ? "auto" : "smooth",
+      behavior: prefersReducedMotion() ? "auto" : "smooth",
       block: "start",
     });
   }, []);
@@ -95,7 +74,7 @@ const AverageSimilarityCard = ({
           <div className="flex flex-col gap-2">
             {/* the card already carries the band colour, so the scale is white: the current band solid, the rest faint */}
             <div className="relative flex h-3 gap-0.5" aria-hidden="true">
-              {BANDS.map((b, i) => (
+              {SCALE.map(({ band: b, width }, i) => (
                 <div
                   key={b.label}
                   className={cn(
@@ -104,7 +83,7 @@ const AverageSimilarityCard = ({
                     i === 0 && "rounded-l-full",
                     i === BANDS.length - 1 && "rounded-r-full"
                   )}
-                  style={{ flex: BAND_WIDTHS[i] }}
+                  style={{ flex: width }}
                 />
               ))}
               <div
@@ -113,12 +92,15 @@ const AverageSimilarityCard = ({
               />
             </div>
             <div className="flex text-xs text-white/85">
-              <span style={{ flex: 40 }}>&lt;40% Sangat unik</span>
-              <span style={{ flex: 20 }}>40–60% Unik</span>
-              <span style={{ flex: 15 }}>60–75% Perlu pembeda</span>
-              <span style={{ flex: 25 }} className="text-right">
-                &gt;75% Mirip
-              </span>
+              {SCALE.map(({ band: b, width }, i) => (
+                <span
+                  key={b.label}
+                  style={{ flex: width }}
+                  className={cn(i === BANDS.length - 1 && "text-right")}
+                >
+                  {b.range} {b.label}
+                </span>
+              ))}
             </div>
           </div>
           <p className="border-t border-white/30 pt-4 leading-relaxed">{band.message}</p>
