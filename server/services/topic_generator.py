@@ -1,7 +1,11 @@
+import logging
+
 import httpx
 
 from config import config
 from models.schemas import TopicResult
+
+log = logging.getLogger(__name__)
 
 # name -> (OpenAI-compatible base URL, Settings field for the key, Settings field for the model)
 PROVIDERS = {
@@ -27,7 +31,7 @@ async def generate_topic(topic_desc: str) -> TopicResult | None:
     async with httpx.AsyncClient(timeout=30) as client:
         for name in (n.strip() for n in settings.llm_providers.split(",")):
             if name not in PROVIDERS:
-                print(f"[topic_generator] unknown provider: {name}")
+                log.warning("unknown provider: %s", name)
                 continue
             base_url, key_field, model_field = PROVIDERS[name]
             api_key = getattr(settings, key_field)
@@ -47,5 +51,5 @@ async def generate_topic(topic_desc: str) -> TopicResult | None:
                 return TopicResult.model_validate_json(r.json()["choices"][0]["message"]["content"])
             # pydantic's ValidationError is a ValueError
             except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError) as e:
-                print(f"[topic_generator] {name} failed: {e}")
+                log.warning("%s failed: %r", name, e)
     return None

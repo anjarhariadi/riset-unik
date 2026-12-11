@@ -1,40 +1,21 @@
-import httpx
-import urllib.parse
+from urllib.parse import quote
 
-async def search_doaj(topic: str, max_results=20):
-    try:
-        query = urllib.parse.quote(topic)
-        url = f"https://doaj.org/api/v2/search/articles/{query}"
-        async with httpx.AsyncClient() as client:
-            client.headers.update({"User-Agent": "Mozilla/5.0"})
-            r = await client.get(url)
-            r.raise_for_status()
-            data = r.json()
+from services.http import get_json
 
-        results = []
-        for item in data.get("results", [])[:max_results]:
-            bibjson = item.get("bibjson", {})
-            title = bibjson.get("title") or "No Title"
-            links = bibjson.get("link", [])
-            link = links[0]["url"] if links else "#"
-            year = bibjson.get("year")
-            results.append({
-                "title": title, "link": link, "source": "DOAJ",
-                "year": int(year) if str(year).isdigit() else None,
-                "venue": bibjson.get("journal", {}).get("title"),
-            })
 
-        return results
-
-    except (httpx.HTTPStatusError, httpx.RequestError) as e:
-        # Handle request errors
-        print(f"HTTP error occurred: {e}")
-        return []
-    except ValueError as e:
-        # Handle JSON decoding errors
-        print(f"JSON decoding failed: {e}")
-        return []
-    except Exception as e:
-        # Catch any other exceptions
-        print(f"An unexpected error occurred: {e}")
-        return []
+async def search_doaj(topic: str, limit: int) -> list[dict]:
+    # DOAJ takes the query as a path segment, so "/" must be escaped too
+    data = await get_json(f"https://doaj.org/api/v2/search/articles/{quote(topic, safe='')}", {"pageSize": limit})
+    results = []
+    for item in data.get("results", []):
+        bib = item.get("bibjson", {})
+        if not bib.get("title"):
+            continue
+        links = bib.get("link", [])
+        year = bib.get("year")
+        results.append({
+            "title": bib["title"], "link": links[0]["url"] if links else "#", "source": "DOAJ",
+            "year": int(year) if str(year).isdigit() else None,
+            "venue": bib.get("journal", {}).get("title"),
+        })
+    return results

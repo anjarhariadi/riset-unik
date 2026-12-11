@@ -11,7 +11,7 @@
 ## ✨ Fitur Utama
 
 - 🎯 **Analisis Keunikan Topik** dengan embedding Model2Vec ([kenapa model ini?](server/eval/README.md))
-- 🔎 **Pencarian Judul Paper** otomatis dari DOAJ & Semantic Scholar (max 20 hasil per sumber)
+- 🔎 **Pencarian Judul Paper** otomatis dari DOAJ, OpenAlex & Semantic Scholar (max 40 hasil per sumber)
 - 📊 **Skor Similarity** dengan visualisasi menarik
 - 🟢 **Evaluasi Level Keunikan** (dari terlalu unik hingga terlalu mirip)
 - 🚀 **Cepat dan ringan**, cocok untuk digunakan sebagai tools pendamping proposal

@@ -10,9 +10,7 @@ import json
 import os
 import sys
 
-from services.doaj import search_doaj
-from services.openalex import search_openalex
-from services.semantic_scholar import search_s2
+from services.analyze import search_all
 
 
 async def main(questions_path, out_path):
@@ -22,9 +20,7 @@ async def main(questions_path, out_path):
     questions = [line.strip() for line in open(questions_path) if line.strip()]
     with open(out_path, "w") as f:
         for q in questions:  # berurutan, supaya tidak kena rate limit API
-            # parameter sama dengan /analyze-topic
-            res = await asyncio.gather(search_doaj(q), search_openalex(q, 40), search_s2(q, 40))
-            cands = [c for r in res for c in r if c.get("title")]  # buang judul null
+            cands = await search_all(q)  # sumber & jumlah hasil sama dengan /analyze-topic
             f.write(json.dumps({"question": q, "candidates": cands, "relevant": []}, ensure_ascii=False) + "\n")
             print(f"{len(cands):3d} kandidat: {q}")
 

@@ -1,7 +1,7 @@
 import unittest
 
 from models.schemas import PaperResult
-from utils.similarity import dedupe
+from services.analyze import dedupe
 
 
 def paper(title, link, sim):

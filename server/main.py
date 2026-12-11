@@ -1,23 +1,34 @@
-import asyncio
-from fastapi import FastAPI, HTTPException, Request
-from fastapi.middleware.cors import CORSMiddleware
+import logging
+from contextlib import asynccontextmanager
 
-from models.schemas import AnalyzeResponse, AnalyzeRequest, TopicResult
-from services.doaj import search_doaj
-from services.openalex import search_openalex
-from services.semantic_scholar import search_s2
-from services.similiarity import analyze_similarity
-from services.topic_generator import generate_topic
-from slowapi import Limiter
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
 
-from utils.similarity import dedupe, get_avg_similarity_score
-from utils.validator import validate_topic, validate_topic_yapping
+from models.schemas import AnalyzeRequest, AnalyzeResponse, TopicResult, YappingRequest
+from services import embedding
+from services.analyze import analyze, analyze_bilingual
+from services.topic_generator import generate_topic
+
+logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+logging.getLogger("httpx").setLevel(logging.WARNING)  # its INFO lines print full URLs, OpenAlex api_key included
+log = logging.getLogger(__name__)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    embedding.model()  # load at startup, not on the first request
+    yield
 
 
 limiter = Limiter(key_func=get_remote_address)
-app = FastAPI()
+app = FastAPI(lifespan=lifespan)
 app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 # 🛡️ Konfigurasi CORS
 app.add_middleware(
@@ -29,73 +40,43 @@ app.add_middleware(
 )
 
 
+@app.exception_handler(RequestValidationError)
+async def validation_error(request: Request, exc: RequestValidationError):
+    # the web client shows `detail` as-is, so send one message instead of FastAPI's 422 error list
+    return JSONResponse(status_code=400, content={"detail": exc.errors()[0]["msg"]})
+
+
+async def run_analysis(analysis):
+    # mapped here, not in services: an unhandled exception would bypass CORS and reach the browser as a network error
+    try:
+        return await analysis
+    except Exception:
+        log.exception("analysis failed")
+        raise HTTPException(status_code=500, detail="Terjadi kesalahan saat menghitung kemiripan.")
+
+
 @app.get("/")
 @limiter.limit("2/minute")
 async def root(request: Request):
     return {"message": "Hello World"}
 
+
 @app.post("/analyze-topic", response_model=AnalyzeResponse)
-@limiter.limit("20/minute")
+@limiter.limit("100/minute")
 async def analyze_topic(data: AnalyzeRequest, request: Request):
-    topic = data.topic
-    is_valid, result = validate_topic(topic)
-    if not is_valid:
-        raise HTTPException(status_code=400, detail=result)
+    return await run_analysis(analyze(data.topic))
 
-    if not topic:
-        raise HTTPException(status_code=400, detail="Topik tidak boleh kosong.")
-
-    # Use asyncio.gather to send requests concurrently
-    doaj_results, openalex_results, s2_results = await asyncio.gather(
-        search_doaj(topic), search_openalex(topic, 40), search_s2(topic, 40)
-    )
-
-    results = doaj_results + openalex_results + s2_results
-
-    result = dedupe(analyze_similarity(data.topic, [item for item in results if item]))
-    average_similarity = get_avg_similarity_score(result)
-
-    return AnalyzeResponse(average_similarity=average_similarity, results=result)
 
 @app.post("/generate-topic", response_model=TopicResult)
-@limiter.limit("20/minute")
-async def generate_yapping_topic(data: AnalyzeRequest, request: Request):
-    topic_desc = data.topic.strip()
-    is_valid, result = validate_topic_yapping(topic_desc)
-    if not is_valid:
-        raise HTTPException(status_code=400, detail=result)
-
-    topics = await generate_topic(topic_desc)
+@limiter.limit("100/minute")
+async def generate_yapping_topic(data: YappingRequest, request: Request):
+    topics = await generate_topic(data.topic)
     if topics is None:
         raise HTTPException(status_code=500, detail="Terjadi kesalahan pada server.")
     return topics
 
+
 @app.post("/analyze-yapping", response_model=AnalyzeResponse)
-@limiter.limit("20/minute")
+@limiter.limit("100/minute")
 async def analyze_yapping(topics: TopicResult, request: Request):
-    async def fetch_results(topic):
-        doaj_results, openalex_results, s2_results = await asyncio.gather(
-            search_doaj(topic), search_openalex(topic), search_s2(topic)
-        )
-        return doaj_results + openalex_results + s2_results
-
-    results_id, results_en = await asyncio.gather(
-        fetch_results(topics.topic_id),
-        fetch_results(topics.topic_en)
-    )
-
-    def extract_titles(results: list, lang: str):
-        return [{"title": "No Title", "link": "#", **item, "lang": lang} for item in results]
-
-    titles_id = extract_titles(results_id, "id")
-    titles_en = extract_titles(results_en, "en")
-
-    result_id, result_en = await asyncio.gather(
-        asyncio.to_thread(analyze_similarity, topics.topic_id, titles_id),
-        asyncio.to_thread(analyze_similarity, topics.topic_en, titles_en)
-    )
-
-    titles = dedupe(sorted(result_id + result_en, key=lambda p: p.similarity, reverse=True))
-    average_similarity = get_avg_similarity_score(titles)
-
-    return AnalyzeResponse(average_similarity=average_similarity, results=titles)
+    return await run_analysis(analyze_bilingual(topics))
