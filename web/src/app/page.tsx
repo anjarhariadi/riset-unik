@@ -5,8 +5,9 @@ import { GitBranch } from "lucide-react";
 import Image from "next/image";
 
 export default function Home() {
+  // overflow-clip: the tall hero glow must not stretch a short page past the footer
   return (
-    <div className="relative isolate w-full min-h-screen flex flex-col">
+    <div className="relative isolate overflow-clip w-full min-h-screen flex flex-col">
       <div aria-hidden="true" className="hero-wash absolute inset-x-0 top-0 h-[64rem] -z-10" />
       <header className="border-b bg-card/70 backdrop-blur-sm">
         <div className="max-w-[960px] mx-auto h-16 px-6 flex items-center justify-between">
