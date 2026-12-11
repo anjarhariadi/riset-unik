@@ -4,6 +4,8 @@ import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
 import { ThemeProvider } from "@/provider/theme-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { SiteHeader } from "@/components/site-header";
+import { SiteFooter } from "@/components/site-footer";
 
 const sans = Plus_Jakarta_Sans({
   variable: "--font-jakarta",
@@ -46,7 +48,15 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          <TooltipProvider>{children}</TooltipProvider>
+          <TooltipProvider>
+            {/* overflow-clip: the tall hero glow must not stretch a short page past the footer */}
+            <div className="relative isolate overflow-clip w-full min-h-screen flex flex-col">
+              <div aria-hidden="true" className="hero-wash absolute inset-x-0 top-0 h-[64rem] -z-10" />
+              <SiteHeader />
+              {children}
+              <SiteFooter />
+            </div>
+          </TooltipProvider>
           <Toaster richColors position="top-center" />
         </ThemeProvider>
       </body>

@@ -41,9 +41,9 @@ const AverageSimilarityCard = ({
   }, []);
 
   return (
-    <Card ref={cardRef} className={cn("w-full scroll-mt-6", band.surface)}>
+    <Card ref={cardRef} className={cn("w-full scroll-mt-22", band.surface)}>
       <CardContent className="flex flex-wrap gap-8">
-        <div className="flex flex-col gap-2 basis-52">
+        <div className="flex flex-col gap-2 grow md:grow-0 basis-52">
           <div className="flex items-center gap-1">
             <span className="text-xs font-semibold uppercase tracking-wider text-white/85">
               Kemiripan
@@ -61,13 +61,16 @@ const AverageSimilarityCard = ({
               <TooltipContent className="max-w-64">{HOW_IT_WORKS}</TooltipContent>
             </Tooltip>
           </div>
-          <p className="font-mono text-5xl font-bold leading-none tabular-nums">
-            <span aria-hidden="true">{formatPercent(shown)}</span>
-            <span className="sr-only">{formatPercent(avgSimilarity)}</span>
-          </p>
-          <Badge className={cn("px-2.5 py-1 text-sm font-semibold", band.inverse)}>
-            {band.label}
-          </Badge>
+          {/* mobile: badge beside the number to save height; md+: stacked as before */}
+          <div className="flex items-start justify-between gap-2 md:flex-col">
+            <p className="font-mono text-5xl font-bold leading-none tabular-nums">
+              <span aria-hidden="true">{formatPercent(shown)}</span>
+              <span className="sr-only">{formatPercent(avgSimilarity)}</span>
+            </p>
+            <Badge className={cn("px-2.5 py-1 text-sm font-semibold", band.inverse)}>
+              {band.label}
+            </Badge>
+          </div>
         </div>
 
         <div className="flex flex-col gap-5 flex-1 basis-96 min-w-0">
