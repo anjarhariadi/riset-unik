@@ -21,7 +21,7 @@ const PaperCard = ({ paper }: { paper: PaperResult }) => {
           href={paper.link}
           target="_blank"
           rel="noopener noreferrer"
-          className="font-semibold leading-snug hover:text-primary hover:underline"
+          className="font-heading font-semibold leading-snug hover:text-primary hover:underline"
         >
           {paper.title}
         </a>

@@ -1,17 +1,24 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Fraunces, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
 import { ThemeProvider } from "@/provider/theme-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const sans = Plus_Jakarta_Sans({
+  variable: "--font-jakarta",
   subsets: ["latin"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+// h1–h3, applied in globals.css
+const heading = Fraunces({
+  variable: "--font-fraunces",
+  subsets: ["latin"],
+});
+
+// scores and percentages only
+const mono = JetBrains_Mono({
+  variable: "--font-jetbrains-mono",
   subsets: ["latin"],
 });
 
@@ -26,10 +33,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased bg-background`}
-      >
+    // font variables live on <html>: Tailwind sets font-family there, so on <body> they'd be undefined
+    <html
+      lang="id"
+      className={`${sans.variable} ${heading.variable} ${mono.variable}`}
+      suppressHydrationWarning
+    >
+      <body className="antialiased bg-background">
         <ThemeProvider
           attribute="class"
           defaultTheme="system"

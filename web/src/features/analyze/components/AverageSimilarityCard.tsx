@@ -62,11 +62,11 @@ const AverageSimilarityCard = ({
   }, []);
 
   return (
-    <Card ref={cardRef} className="w-full scroll-mt-6">
+    <Card ref={cardRef} className={cn("w-full scroll-mt-6", band.surface)}>
       <CardContent className="flex flex-wrap gap-8">
         <div className="flex flex-col gap-2 basis-52">
           <div className="flex items-center gap-1">
-            <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <span className="text-xs font-semibold uppercase tracking-wider text-white/85">
               Kemiripan
             </span>
             <Tooltip>
@@ -74,7 +74,7 @@ const AverageSimilarityCard = ({
                 <button
                   type="button"
                   aria-label="Bagaimana skor ini dihitung?"
-                  className="text-muted-foreground hover:text-foreground p-1 rounded-full"
+                  className="text-white/85 hover:text-white p-1 rounded-full"
                 >
                   <CircleHelp className="size-4" />
                 </button>
@@ -82,32 +82,38 @@ const AverageSimilarityCard = ({
               <TooltipContent className="max-w-64">{HOW_IT_WORKS}</TooltipContent>
             </Tooltip>
           </div>
-          <p className={cn("font-mono text-5xl font-bold leading-none tabular-nums", band.text)}>
+          <p className="font-mono text-5xl font-bold leading-none tabular-nums">
             <span aria-hidden="true">{formatPercent(shown)}</span>
             <span className="sr-only">{formatPercent(avgSimilarity)}</span>
           </p>
-          <Badge className={cn("px-2.5 py-1 text-sm font-semibold", band.chip)}>
+          <Badge className={cn("px-2.5 py-1 text-sm font-semibold", band.inverse)}>
             {band.label}
           </Badge>
         </div>
 
         <div className="flex flex-col gap-5 flex-1 basis-96 min-w-0">
           <div className="flex flex-col gap-2">
+            {/* the card already carries the band colour, so the scale is white: the current band solid, the rest faint */}
             <div className="relative flex h-3 gap-0.5" aria-hidden="true">
               {BANDS.map((b, i) => (
                 <div
                   key={b.label}
-                  className={cn(b.bar, "first:rounded-l-full last:rounded-r-full")}
+                  className={cn(
+                    b === band ? "bg-white" : "bg-white/30",
+                    // by index, not last:, since the marker is the bar's last child
+                    i === 0 && "rounded-l-full",
+                    i === BANDS.length - 1 && "rounded-r-full"
+                  )}
                   style={{ flex: BAND_WIDTHS[i] }}
                 />
               ))}
               <div
-                className="absolute -top-1.5 h-6 w-1 -ml-0.5 rounded-sm bg-foreground ring-2 ring-card"
+                className="absolute top-1/2 size-5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-[0_0_0_3px_rgb(0_0_0/0.3)]"
                 style={{ left: `${marker}%` }}
               />
             </div>
-            <div className="flex text-xs text-muted-foreground">
-              <span style={{ flex: 40 }}>0–40% Sangat unik</span>
+            <div className="flex text-xs text-white/85">
+              <span style={{ flex: 40 }}>&lt;40% Sangat unik</span>
               <span style={{ flex: 20 }}>40–60% Unik</span>
               <span style={{ flex: 15 }}>60–75% Perlu pembeda</span>
               <span style={{ flex: 25 }} className="text-right">
@@ -115,7 +121,7 @@ const AverageSimilarityCard = ({
               </span>
             </div>
           </div>
-          <p className="border-t pt-4 leading-relaxed">{band.message}</p>
+          <p className="border-t border-white/30 pt-4 leading-relaxed">{band.message}</p>
         </div>
       </CardContent>
     </Card>

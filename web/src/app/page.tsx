@@ -6,8 +6,9 @@ import Image from "next/image";
 
 export default function Home() {
   return (
-    <div className="w-full min-h-screen flex flex-col">
-      <header className="border-b bg-card">
+    <div className="relative isolate w-full min-h-screen flex flex-col">
+      <div aria-hidden="true" className="hero-wash absolute inset-x-0 top-0 h-[64rem] -z-10" />
+      <header className="border-b bg-card/70 backdrop-blur-sm">
         <div className="max-w-[960px] mx-auto h-16 px-6 flex items-center justify-between">
           <Image src={AppIcon} width={150} height={80} alt="RisetUnik" />
           <ModeToggle />
@@ -28,11 +29,11 @@ export default function Home() {
         <AnalyzeForm />
       </main>
 
-      <footer className="border-t px-6 py-5 text-center text-sm text-muted-foreground flex gap-2 justify-center">
+      <footer className="bg-green-900 dark:bg-green-950 px-6 py-5 text-center text-sm text-green-100 flex gap-2 justify-center">
         Created with ❤ by Anjar |
         <a
           href="https://github.com/anjarmath/riset-unik"
-          className=" flex items-center gap-2 "
+          className="flex items-center gap-2 font-medium text-white hover:underline"
         >
           <GitBranch size="16" /> Go to repository
         </a>

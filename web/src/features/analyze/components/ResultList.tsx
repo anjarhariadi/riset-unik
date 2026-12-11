@@ -24,10 +24,12 @@ const LANG_TABS = [
 ] as const;
 
 const GroupHeading = ({ band, count }: { band: Band; count: number }) => (
-  <span className="flex items-center gap-2 text-sm font-semibold">
-    <span className={cn("size-2.5 rounded-full", band.bar)} />
-    {band.label}
-    <span className="font-normal text-muted-foreground">
+  <span className="flex items-center gap-2 text-sm">
+    <span className={cn("flex items-center gap-1.5 rounded-full px-3 py-1 font-semibold", band.chip)}>
+      <span aria-hidden="true" className={cn("size-2 rounded-full", band.bar)} />
+      {band.label}
+    </span>
+    <span className="text-muted-foreground">
       · {band.range} · {count} judul
     </span>
   </span>

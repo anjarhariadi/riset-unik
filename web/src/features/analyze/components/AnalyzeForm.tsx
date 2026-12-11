@@ -115,7 +115,7 @@ const AnalyzeForm = () => {
 
   return (
     <div className="w-full flex flex-col gap-8">
-      <Card className="w-full">
+      <Card className="w-full shadow-xl shadow-green-900/5 dark:shadow-black/40">
         <CardContent className="flex flex-col gap-5">
           <Tabs value={mode} onValueChange={(v) => changeMode(v as Mode)}>
             <TabsList
