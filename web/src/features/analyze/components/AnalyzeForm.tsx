@@ -29,7 +29,7 @@ type Mode = "normal" | "yapping";
 
 const MODES: { value: Mode; label: string }[] = [
   { value: "normal", label: "Sudah punya topik" },
-  { value: "yapping", label: "Masih berupa ide (Yapping)" },
+  { value: "yapping", label: "Yapping 🗣️" },
 ];
 
 const EXAMPLE_TOPICS = [
