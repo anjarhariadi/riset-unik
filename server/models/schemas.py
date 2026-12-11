@@ -53,7 +53,7 @@ class PaperResult(BaseModel):
         return " ".join(w[:1].upper() + w[1:] for w in title.split())
 
 class AnalyzeResponse(BaseModel):
-    average_similarity: float
+    summarize_similarity: float
     results: List[PaperResult]
 
 class TopicResult(BaseModel):

@@ -44,8 +44,27 @@ async def analyze_bilingual(topics: TopicResult) -> AnalyzeResponse:
 
 def _summarize(papers: list[PaperResult]) -> AnalyzeResponse:
     papers = dedupe(sorted(papers, key=lambda p: p.similarity, reverse=True))
-    average = float(np.mean([p.similarity for p in papers])) if papers else 0.0
-    return AnalyzeResponse(average_similarity=average, results=papers)
+    return AnalyzeResponse(summarize_similarity=summarize_similarity([p.similarity for p in papers]), results=papers)
+
+
+# summarize_similarity knobs; the 0.60/0.75 edges match web/src/features/analyze/bands.ts
+TOP_K = 10
+CROWD_WEIGHT = 0.5
+CROWD_LOW, CROWD_HIGH = 0.60, 0.75
+
+
+def summarize_similarity(sims: list[float]) -> float:
+    """S = s1 + (1 - s1) * beta * c, from similarities sorted high to low.
+
+    Anchored on the closest paper: one near-duplicate is enough to make a topic unsafe, and the
+    many loosely related titles can't dilute it like a mean would. c is how crowded the top k are
+    (0 below CROWD_LOW, 1 above CROWD_HIGH, linear between), so many close papers push it higher.
+    """
+    if not sims:
+        return 0.0
+    top = sims[0]
+    crowd = float(np.mean(np.clip((np.array(sims[:TOP_K]) - CROWD_LOW) / (CROWD_HIGH - CROWD_LOW), 0, 1)))
+    return top + (1 - top) * CROWD_WEIGHT * crowd
 
 
 def _keys(paper: PaperResult):

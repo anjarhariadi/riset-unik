@@ -22,7 +22,7 @@ import { RequestReturn } from "@/axios/request";
 import { topicSchema, TopicSchemaType, yappingSchema } from "../schema";
 import { AnalyzeResponse, TopicResult } from "../dto";
 import { analyzeTopic, analyzeYapping, generateTopic } from "../api";
-import AverageSimilarityCard from "./AverageSimilarityCard";
+import SummarizeSimilarityCard from "./SummarizeSimilarityCard";
 import CheckButton from "./CheckButton";
 import GeneratedTopicEditor from "./GeneratedTopicEditor";
 import ResultList from "./ResultList";
@@ -209,8 +209,8 @@ const AnalyzeForm = () => {
 
       {analyzeResult && (
         <>
-          <AverageSimilarityCard
-            avgSimilarity={analyzeResult.average_similarity}
+          <SummarizeSimilarityCard
+            similarity={analyzeResult.summarize_similarity}
           />
           <ResultList
             results={analyzeResult.results}

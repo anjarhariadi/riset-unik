@@ -14,7 +14,7 @@ import React from "react";
 import { BANDS, formatPercent, getBand } from "../bands";
 
 const HOW_IT_WORKS =
-  "Rata-rata kemiripan makna (cosine similarity embedding) antara topikmu dan judul-judul paper yang ditemukan.";
+  "Berpatokan pada paper yang paling mirip dengan topikmu (cosine similarity embedding), lalu naik kalau banyak paper teratas lain yang juga mirip. Satu penelitian yang hampir sama sudah cukup membuat topik tidak aman.";
 
 // each band's share of the 0–100% scale bar
 const SCALE = BANDS.map((band, i) => ({
@@ -22,13 +22,13 @@ const SCALE = BANDS.map((band, i) => ({
   width: Math.min(band.max, 1) - (i ? BANDS[i - 1].max : 0),
 }));
 
-const AverageSimilarityCard = ({
-  avgSimilarity,
+const SummarizeSimilarityCard = ({
+  similarity,
 }: {
-  avgSimilarity: number;
+  similarity: number;
 }) => {
-  const band = getBand(avgSimilarity);
-  const shown = useCountUp(avgSimilarity);
+  const band = getBand(similarity);
+  const shown = useCountUp(similarity);
   const marker = Math.min(Math.max(shown, 0), 1) * 100;
   const cardRef = React.useRef<HTMLDivElement>(null);
 
@@ -46,7 +46,7 @@ const AverageSimilarityCard = ({
         <div className="flex flex-col gap-2 grow md:grow-0 basis-52">
           <div className="flex items-center gap-1">
             <span className="text-xs font-semibold uppercase tracking-wider text-white/85">
-              Kemiripan
+              Summarize Similarity
             </span>
             <Tooltip>
               <TooltipTrigger asChild>
@@ -65,7 +65,7 @@ const AverageSimilarityCard = ({
           <div className="flex items-start justify-between gap-2 md:flex-col">
             <p className="font-mono text-5xl font-bold leading-none tabular-nums">
               <span aria-hidden="true">{formatPercent(shown)}</span>
-              <span className="sr-only">{formatPercent(avgSimilarity)}</span>
+              <span className="sr-only">{formatPercent(similarity)}</span>
             </p>
             <Badge className={cn("px-2.5 py-1 text-sm font-semibold", band.inverse)}>
               {band.label}
@@ -113,4 +113,4 @@ const AverageSimilarityCard = ({
   );
 };
 
-export default AverageSimilarityCard;
+export default SummarizeSimilarityCard;

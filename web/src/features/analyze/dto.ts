@@ -13,7 +13,7 @@ export interface PaperResult {
 }
 
 export interface AnalyzeResponse {
-  average_similarity: number
+  summarize_similarity: number
   results: PaperResult[]
 }
 
